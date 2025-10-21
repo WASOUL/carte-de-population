@@ -1,0 +1,173 @@
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  
+  <title>GeoJSON tutorial - Leaflet</title>
+	
+  <link rel="stylesheet" href="leaflet.css">
+  <script src="leaflet.js"></script>
+
+  <script src="marocains.geojson"></script>
+
+  <style>
+   body {
+    margin: 0;
+    padding: 0;
+    height: 100vh;
+    background: linear-gradient(135deg, #1e3c72, #2a5298, #f0f3f8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Segoe UI", sans-serif;
+  }
+
+  #map {
+    width: 90vw;
+    height: 90vh;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    transition: transform 0.3s ease-in-out, box-shadow 0.3s;
+  }
+
+  #map:hover {
+    transform: scale(1.01);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+  }
+
+ .info {
+    padding: 12px 16px;
+    font: 18px/22px "Segoe UI", Arial, sans-serif;
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    border-radius: 10px;
+    backdrop-filter: blur(6px);
+    color: #222;
+    transform: scale(1.05);
+    transition: all 0.3s ease-in-out;
+}
+
+.info h4 {
+    margin: 0 0 10px;
+    color: #2b4d8f;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+  .legend {
+    line-height: 18px;
+    color: #333;
+  }
+
+  .legend i {
+    width: 18px;
+    height: 18px;
+    float: left;
+    margin-right: 8px;
+    opacity: 0.8;
+    border-radius: 3px;
+  }
+  </style>
+</head>
+
+<body>
+  <div id="map"></div>
+
+  <script>
+    const map = L.map('map').setView([33.9765374,-6.8668853], 5);
+    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+
+    var info = L.control();
+
+    info.onAdd = function (map) {
+      this._div = L.DomUtil.create('div', 'info');
+      this.update();
+      return this._div;
+    };
+
+    info.update = function (props) {
+      this._div.innerHTML = '<h4>Population Marocaine</h4>' +  (props ? 
+        '<b>' + props.nom_region + '</b><br/>' +
+        'Marocains: ' + props[" Marocains"].toLocaleString() + ' habitants<br/>' +
+        'Étrangers: ' + props.Etrangers.toLocaleString() + ' habitants<br/>' +
+        'Total: ' + props[" Populatio"].toLocaleString() + ' habitants'
+        : 'Survolez une région');
+    };
+
+    info.addTo(map);
+
+    function getColor(population) {
+      return population > 3500000 ? '#8c2d04' :
+           population > 2500000 ? '#cc4c02' :
+           population > 1500000 ? '#ec7014' :
+           population > 1000000 ? '#fe9929' :
+           population > 500000  ? '#fec44f' :
+           population > 250000  ? '#fee391' :
+           population > 100000  ? '#fff7bc' :
+                                  '#ffffe5';
+    }
+
+    function highlightFeature(e) {
+      var layer = e.target;
+      layer.setStyle({
+          weight: 5,
+          color: '#666',
+          dashArray: '',
+          fillOpacity: 0.7
+      });
+      layer.bringToFront();
+      info.update(layer.feature.properties);
+    }
+
+    function resetHighlight(e) {
+      geojsonLayer.resetStyle(e.target);
+      info.update();
+    }
+
+    function zoomToFeature(e) {
+      map.fitBounds(e.target.getBounds());
+    }
+
+    var geojsonLayer = L.geoJSON(marocains, {
+      style: function(feature) {
+        return {
+          fillColor: getColor(feature.properties[" Marocains"]),
+          weight: 2,
+          color: 'white',
+          fillOpacity: 0.7
+        };
+      },
+      onEachFeature: function(feature, layer) {
+        layer.on({
+          mouseover: highlightFeature,
+          mouseout: resetHighlight,
+          click: zoomToFeature
+        });
+      }
+    }).addTo(map);
+
+    var legend = L.control({position: 'bottomright'});  
+
+    legend.onAdd = function (map) {
+      var div = L.DomUtil.create('div', 'info legend'),  
+          grades = [0, 100000, 250000, 500000, 1000000, 1500000, 2500000, 3500000],
+          labels = [];
+
+      for (var i = 0; i < grades.length; i++) {
+        div.innerHTML +=
+          '<i style="background:' + getColor(grades[i] + 1) + '"></i> ' + 
+          grades[i] + (grades[i + 1] ? '&ndash;' + grades[i + 1] + '<br>' : '+'); 
+      }
+
+      return div;
+    };
+
+    legend.addTo(map);
+  </script>
+</body>
+</html>
